@@ -59,6 +59,9 @@ class AppGraph(context: Context) {
         private set
     val ai = AiManager()
     val pickedSelector = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val devtoolsRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val findRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val readerRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
     val tts by lazy { app.vela.browser.reader.TtsController(appContext) }
 
     private val bootMutex = Mutex()

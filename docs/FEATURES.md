@@ -28,8 +28,6 @@ Conteúdo e produtividade
 - downloads próprios com progresso, tamanho, SHA-256 e verificação, abrir/compartilhar via FileProvider
 - histórico por área de trabalho com mesclagem por URL
 - favoritos com pastas e tags informadas
-- QR/scan: não implementado (ver pendências)
-- tradução: não implementada (ver pendências)
 
 Motor e extensões
 - WebExtensions: listar, instalar por URL, instalar `.xpi` local, ativar/desativar, atualizar, remover
@@ -42,25 +40,36 @@ Outros
 - web apps em tela cheia em contexto isolado, atalhos dinâmicos, PIN SHA-256 com desbloqueio
 - backup/restauração criptografados (AES-256-GCM, PBKDF2 200k) via SAF
 - cofre: PIN PBKDF2 + BiometricPrompt (utilitário `LockManager`)
-- gestos: configurações de ações persistidas (ver limitações de aplicação)
-- IA local: interface e estado honesto (`AiManager` sempre indisponível em 0.1.0)
+- gestos: preferências de ações persistidas
+- IA local: interface e estado honesto (`AiManager` sempre indisponível)
+
+## Implementado em 0.2.0
+
+Interface
+- chrome do navegador redesenhado: barra de endereço em pílula flutuante, menu popup e barra inferior animada
+- abas em grade: layout em grade implementado e alternável com a lista
+
+Ferramentas e privacidade
+- QR: geração de QR para a URL atual e leitura/decodificação de QR a partir de arquivo de imagem
+- tradução de página/texto via endpoint MyMemory/LibreTranslate (API pública)
+- share sheet do Android para compartilhar URL/página
+- user agent customizado aplicado às sessões
+- bloqueio de imagens via preferência do Gecko
+- gestos de deslize aplicados à superfície do navegador (esquerda/direita/cima/baixo configuráveis)
+- limpar ao sair via `cookiePurging` do Gecko (cookies/dados de sites no encerramento)
 
 ## Pendente / parcial
 
 - IA local de fato (nenhum runtime de modelo embutido; chamadas retornam nulo)
 - autofill/gerenciador de senhas integrado ao sistema e passkeys (apenas tela de status honesta)
+- visualização virtual de autofill
 - SOCKS5/Tor e proxy configurável (estrutura não exposta na UI; GeckoView não tem API pública simples de proxy por runtime)
 - Neko / visualização remota
 - mini-apps locais
-- visualização virtual de autofill
 - Eruda e ferramentas externas de depuração
-- biblioteca completa de gestos (os ajustes existem; a aplicação dos gestos na superfície do navegador não está ligada)
-- tradução de página, leitura em voz com seleção de voz/idioma por site
-- QR scanner (câmera) e geração de QR
-- compartilhamento avançado (texto, captura de página)
-- bloqueio de imagens (chave existe em SettingsData, sem efeito na UI/engine)
-- custom user agent (chave existe, sem efeito)
-- clear-on-exit (chave existe; limpeza manual disponível)
 - Picture-in-picture e controles de mídia em notificação
+- pausa/retomada de downloads (cancelar interrompe; sem retomada por `Range`)
+- bloqueio do app na inicialização com PIN/biometria do cofre (utilitário existe; tela de lock não ligada)
+- seleção de voz/idioma do TTS por site
+- captura de página em imagem
 - migrações de banco (schema v1 apenas)
-- visualização em grade de abas (layout salvo; UI usa lista)

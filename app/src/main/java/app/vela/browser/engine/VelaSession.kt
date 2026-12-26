@@ -87,7 +87,8 @@ class VelaSession(
     initialUrl: String,
     initialDesktop: Boolean = false,
     initialJs: Boolean = true,
-    allowTracking: Boolean = true
+    allowTracking: Boolean = true,
+    initialUserAgent: String = ""
 ) {
     private val _state = MutableStateFlow(
         PageState(isPrivate = privateMode, desktopMode = initialDesktop, url = initialUrl)
@@ -108,6 +109,7 @@ class VelaSession(
 
     val session: GeckoSession = GeckoSession(
         GeckoSessionSettings.Builder()
+            .apply { if (initialUserAgent.isNotBlank()) userAgentOverride(initialUserAgent) }
             .contextId(contextId)
             .usePrivateMode(privateMode)
             .useTrackingProtection(allowTracking)

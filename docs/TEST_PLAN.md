@@ -5,6 +5,13 @@
 2. Confirmar artefato `vela-debug-apk` com `app-debug.apk`.
 3. Instalar em dispositivo Android 8+ (minSdk 26).
 
+### Workflow de release
+- push de tag `vX.Y.Z` (`git tag v0.2.0 && git push origin v0.2.0`) dispara "Release Vela APK"; confirmar Release `Vela v0.2.0`, asset `vela-debug.apk` e notas geradas com links para `docs/FEATURES.md`, `docs/LIMITATIONS.md` e `docs/TEST_PLAN.md`
+- confirmar `permissions: contents: write` no workflow e que o job usa `GH_TOKEN` do `GITHUB_TOKEN`
+- executar manualmente "Release Vela APK" com `tag` vazio → fallback `v0.2.0`; com `tag` explícita (ex.: `v0.2.1`) → Release com essa tag
+- reexecutar o workflow para a mesma tag → upload substitui o asset (`--clobber`) sem erro de release duplicada
+- confirmar artefato `vela-debug-apk` também anexado ao run
+
 ## Testes manuais por área
 
 ### Motor e navegação
@@ -53,6 +60,17 @@
 - exportar backup com senha de 8+ caracteres; restaurar em instalação limpa
 - senha errada na restauração → mensagem de erro
 - DevTools: executar `document.title` e conferir saída
+
+### 0.2.0 — UI, QR, tradução, gestos, UA, imagens, abas em grade
+- chrome: conferir barra de endereço em pílula flutuante, menu popup e barra inferior animada em tema claro/escuro e após rotação
+- QR: gerar QR da URL atual e conferir com outro aparelho; ler arquivo de imagem com QR e confirmar URL/texto extraído; arquivo sem QR ou inválido → mensagem de erro sem crash
+- tradução: traduzir página ou texto via MyMemory/LibreTranslate alterando idioma de origem/destino; sem rede ou erro/limite da API → mensagem de erro sem travar; confirmar ciência de que o texto vai para terceiro
+- share sheet: compartilhar URL/página atual, escolher app destino, confirmar conteúdo; cancelar não altera estado
+- user agent customizado: definir UA, recarregar site detector de UA e confirmar valor; limpar campo volta ao UA padrão; confirmar que a mudança exige recarga quando aplicável
+- bloqueio de imagens: ativar, recarregar página com `<img>` e background CSS, verificar bloqueio (caveat: cache/background CSS); desativar e recarregar restaura imagens
+- gestos: configurar ações de deslize (esquerda/direita/cima/baixo) e testar na superfície do navegador; página com scroll horizontal não dispara o gesto correspondente; ação `none` não faz nada
+- limpar ao sair: ativar, fazer login em site, encerrar o app e reabrir → cookies/dados do site limpos; downloads, histórico e favoritos permanecem
+- abas em grade: alternar Lista/Grade em Ajustes, abrir tela de abas, confirmar grade com contagem/seleção/fechamento corretos e persistência após reiniciar; testar com muitas abas (rolagem)
 
 ## Critérios de aceite
 - nenhum crash em navegação, troca de aba ou área de trabalho

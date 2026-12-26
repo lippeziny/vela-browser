@@ -1,6 +1,6 @@
 # Vela
 
-Navegador Android de código aberto construído com **Kotlin**, **Jetpack Compose** e **GeckoView** (motor do Firefox). Sem telemetria, sem serviços proprietários. Versão 0.1.0.
+Navegador Android de código aberto construído com **Kotlin**, **Jetpack Compose** e **GeckoView** (motor do Firefox). Sem telemetria, sem serviços proprietários. Versão 0.2.0.
 
 ## Identidade
 
@@ -27,7 +27,12 @@ Funcional neste APK:
 - web apps em tela cheia com contexto isolado, PIN opcional e atalhos dinâmicos
 - backup criptografado AES-256-GCM (PBKDF2-HMAC-SHA256, 200k iterações) via SAF
 - cofre com PIN (PBKDF2) e BiometricPrompt
-- gestos configuráveis (ver limitações)
+- gestos de deslize na superfície do navegador (voltar/avançar/abas)
+- chrome redesenhado (barra em pílula flutuante, menu popup, barra inferior animada)
+- QR (gerar e ler imagem), tradução de página/texto (MyMemory/LibreTranslate), share sheet
+- user agent customizado, bloqueio de imagens, limpar ao sair, abas em grade
+
+Nota 0.2.0: a paleta e o tema original foram mantidos; o chrome do navegador foi redesenhado.
 
 Pendente / não incluído — ver `docs/FEATURES.md` e `docs/LIMITATIONS.md`.
 
@@ -42,6 +47,17 @@ gradle --no-daemon assembleDebug
 
 O workflow `.github/workflows/android.yml` compila o APK de debug e publica o artefato `vela-debug-apk`.
 `minSdk 26`, `compileSdk 36`, `targetSdk 36`.
+
+## Releases
+
+O workflow `.github/workflows/release.yml` ("Release Vela APK") compila o APK de debug e publica em GitHub Releases ao receber uma tag `vX.Y.Z` ou ao ser executado manualmente (Actions → "Release Vela APK", input `tag`; vazio usa `v0.2.0`).
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+O asset publicado é `vela-debug.apk` (build de debug, aproximadamente 500 MB devido ao GeckoView); não é build assinado para produção. Notas da release são geradas automaticamente e incluem links para `docs/FEATURES.md`, `docs/LIMITATIONS.md` e `docs/TEST_PLAN.md`.
 
 ## Arquitetura
 

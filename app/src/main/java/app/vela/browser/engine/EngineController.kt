@@ -174,7 +174,8 @@ class EngineController(
         url: String,
         desktopMode: Boolean = false,
         jsEnabled: Boolean = true,
-        trackingProtection: Boolean = true
+        trackingProtection: Boolean = true,
+        userAgent: String = currentSettings.customUserAgent.trim()
     ): VelaSession {
         val rt = runtime ?: error("GeckoRuntime not initialized")
         return VelaSession(
@@ -187,7 +188,8 @@ class EngineController(
             initialUrl = url,
             initialDesktop = desktopMode,
             initialJs = jsEnabled,
-            allowTracking = trackingProtection
+            allowTracking = trackingProtection,
+            initialUserAgent = userAgent
         )
     }
 

@@ -28,6 +28,8 @@ import app.vela.browser.ui.screens.TabsScreen
 import app.vela.browser.ui.screens.UserscriptsScreen
 import app.vela.browser.ui.screens.WebAppsScreen
 import app.vela.browser.ui.screens.WorkspacesScreen
+import app.vela.browser.ui.screens.QrScreen
+import app.vela.browser.ui.screens.TranslateScreen
 
 @Composable
 fun VelaApp(graph: AppGraph) {
@@ -50,7 +52,10 @@ fun VelaApp(graph: AppGraph) {
     BackHandler(enabled = route != "browser") { back() }
 
     when (route) {
-        "menu" -> MenuScreen(graph, go, back)
+        "menu" -> {
+            BrowserScreen(graph, go)
+            MenuScreen(graph, go, back)
+        }
         "tabs" -> TabsScreen(graph, back)
         "workspaces" -> WorkspacesScreen(graph, back)
         "history" -> HistoryScreen(graph, openUrl, back)
@@ -67,6 +72,8 @@ fun VelaApp(graph: AppGraph) {
         "passwords" -> PasswordsScreen(graph, back)
         "ai" -> AiScreen(graph, back)
         "gestures" -> GesturesScreen(graph, back)
+        "translate" -> TranslateScreen(graph, back)
+        "qr" -> QrScreen(graph, openUrl, back)
         else -> BrowserScreen(graph, go)
     }
 }

@@ -1,10 +1,19 @@
 // language: Kotlin, file: BrowserScreen.kt
 package app.vela.browser.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,8 +82,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -167,6 +178,22 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
     var readerBusy by remember { mutableStateOf(false) }
     val ttsSpeaking by graph.tts.speaking.collectAsState()
     val ttsProgress by graph.tts.progress.collectAsState()
+    val devtoolsRequest by graph.devtoolsRequest.collectAsState()
+    val findRequest by graph.findRequest.collectAsState()
+    val readerRequest by graph.readerRequest.collectAsState()
+
+    LaunchedEffect(devtoolsRequest) {
+        if (devtoolsRequest) {
+            showDevtools = true
+            graph.devtoolsRequest.value = false
+        }
+    }
+    LaunchedEffect(findRequest) {
+        if (findRequest) {
+            showFind = true
+            graph.findRequest.value = false
+        }
+    }
 
     LaunchedEffect(page.url, activeTabId, privateActiveTabId) {
         if (!editing) {
@@ -213,6 +240,25 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
         }
     }
 
+    LaunchedEffect(readerRequest) {
+        if (readerRequest) {
+            graph.readerRequest.value = false
+            extractReader()
+        }
+    }
+
+    fun performGesture(action: String) {
+        when (action) {
+            "back" -> graph.tabs.backFocused()
+            "forward" -> graph.tabs.forwardFocused()
+            "tabs" -> onNavigate("tabs")
+            "menu" -> onNavigate("menu")
+            "reload" -> graph.tabs.reloadFocused()
+            "newtab" -> graph.tabs.openNewTab("", true)
+            "home" -> submit("vela://home")
+        }
+    }
+
     BackHandler(enabled = !isHome && page.canGoBack) { graph.tabs.backFocused() }
 
     Box(
@@ -220,98 +266,127 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(240.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
         ) {
             // ---------- top bar ----------
+            val focusedBorder by animateColorAsState(
+                targetValue = if (editing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                animationSpec = tween(220),
+                label = "addressBorder"
+            )
+            val progressFraction by animateFloatAsState(
+                targetValue = page.progress.coerceIn(0, 100) / 100f,
+                animationSpec = tween(180),
+                label = "progress"
+            )
+            val pillShape = RoundedCornerShape(50)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val pillShape = RoundedCornerShape(50)
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                        .clip(pillShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), pillShape)
-                        .padding(start = 12.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (privateMode) Icons.Default.Lock else if (page.security.isSecure) Icons.Default.Lock else Icons.Default.LockOpen,
-                        contentDescription = null,
-                        tint = if (page.security.isSecure || privateMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Box(Modifier.weight(1f)) {
-                        if (address.isEmpty()) {
-                            Text(
-                                text = if (privateMode) "Busca privada" else "Buscar ou digitar endereço",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        BasicTextField(
-                            value = address,
-                            onValueChange = { address = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(onGo = { submit(address) }),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onFocusChanged {
-                                    if (it.isFocused) {
-                                        editing = true
-                                        if (address.isEmpty() && !isHome) address = page.url
-                                    } else {
-                                        editing = false
-                                    }
-                                }
-                        )
-                    }
-                    IconButton(
-                        onClick = { if (page.isLoading) graph.tabs.stopFocused() else graph.tabs.reloadFocused() },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (page.isLoading) Icons.Default.Close else Icons.Default.Refresh,
-                            contentDescription = if (page.isLoading) "Parar" else "Recarregar",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                IconButton(onClick = { onNavigate("menu") }, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = MaterialTheme.colorScheme.onBackground)
-                }
-            }
-
-            if (page.isLoading) {
-                val progress = page.progress.coerceIn(0, 100)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(pillShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, focusedBorder), pillShape)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .fillMaxWidth(progress / 100f)
-                            .height(2.dp)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
+                            .fillMaxSize()
+                            .padding(start = 14.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (privateMode) Icons.Default.Lock else if (page.security.isSecure) Icons.Default.Lock else Icons.Default.LockOpen,
+                            contentDescription = null,
+                            tint = if (page.security.isSecure || privateMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(9.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (address.isEmpty()) {
+                                Text(
+                                    text = if (privateMode) "Busca privada" else "Buscar ou digitar endereço",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = address,
+                                onValueChange = { address = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                                keyboardActions = KeyboardActions(onGo = { submit(address) }),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged {
+                                        if (it.isFocused) {
+                                            editing = true
+                                            if (address.isEmpty() && !isHome) address = page.url
+                                        } else {
+                                            editing = false
+                                        }
+                                    }
+                            )
+                        }
+                        IconButton(
+                            onClick = { if (page.isLoading) graph.tabs.stopFocused() else graph.tabs.reloadFocused() },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (page.isLoading) Icons.Default.Close else Icons.Default.Refresh,
+                                contentDescription = if (page.isLoading) "Parar" else "Recarregar",
+                                tint = if (editing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                    if (page.isLoading) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth(progressFraction)
+                                .height(2.dp)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)), RoundedCornerShape(50))
+                        .clickable { onNavigate("menu") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Settings, contentDescription = "Menu", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -404,11 +479,35 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
                     )
                 }
 
+                if (!isHome) {
+                    EdgeSwipeZone(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .width(18.dp)
+                            .fillMaxHeight()
+                    ) { positive ->
+                        performGesture(if (positive) settings.swipeRightAction else settings.swipeLeftAction)
+                    }
+                    EdgeSwipeZone(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(18.dp)
+                            .fillMaxHeight()
+                    ) { positive ->
+                        performGesture(if (positive) settings.swipeRightAction else settings.swipeLeftAction)
+                    }
+                }
+
                 // find bar
-                if (showFind) {
+                AnimatedVisibility(
+                    visible = showFind,
+                    enter = fadeIn(tween(160)) + slideInVertically(tween(220)) { -it / 2 },
+                    exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it / 2 },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                ) {
                     Row(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
+
                             .fillMaxWidth()
                             .padding(8.dp)
                             .clip(RoundedCornerShape(14.dp))
@@ -446,10 +545,15 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
                 }
 
                 // devtools panel
-                if (showDevtools) {
+                AnimatedVisibility(
+                    visible = showDevtools,
+                    enter = fadeIn(tween(180)) + slideInVertically(tween(240)) { it / 2 },
+                    exit = fadeOut(tween(130)) + slideOutVertically(tween(180)) { it / 2 },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
                     Column(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
+
                             .fillMaxWidth()
                             .heightIn(max = 320.dp)
                             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
@@ -591,47 +695,67 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
             }
 
             // ---------- bottom bar ----------
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                IconButton(onClick = { graph.tabs.backFocused() }, enabled = page.canGoBack && !isHome) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = if (page.canGoBack && !isHome) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline)
-                }
-                IconButton(onClick = { graph.tabs.forwardFocused() }, enabled = page.canGoForward && !isHome) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Avançar", tint = if (page.canGoForward && !isHome) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline)
-                }
-                IconButton(onClick = { submit("vela://home") }) {
-                    Icon(Icons.Default.Home, contentDescription = "Início", tint = MaterialTheme.colorScheme.onBackground)
-                }
-                IconButton(onClick = { showFind = !showFind }) {
-                    Icon(Icons.Default.Search, contentDescription = "Buscar na página", tint = MaterialTheme.colorScheme.onBackground)
-                }
-                IconButton(onClick = { extractReader() }) {
-                    Icon(Icons.Default.Article, contentDescription = "Modo leitura", tint = if (readerBusy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { graph.tabs.openNewTab("", true) }) {
-                    Icon(Icons.Default.Add, contentDescription = "Nova aba", tint = MaterialTheme.colorScheme.onBackground)
-                }
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onNavigate("tabs") }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(29.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)), RoundedCornerShape(29.dp))
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Tab, contentDescription = "Abas", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = (if (privateMode) privateTabs.size else tabs.size).toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    IconButton(
+                        onClick = { graph.tabs.backFocused() },
+                        enabled = page.canGoBack && !isHome,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Voltar",
+                            tint = if (page.canGoBack && !isHome) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { graph.tabs.forwardFocused() },
+                        enabled = page.canGoForward && !isHome,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Avançar",
+                            tint = if (page.canGoForward && !isHome) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onNavigate("tabs") }
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Tab, contentDescription = "Abas", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = (if (privateMode) privateTabs.size else tabs.size).toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { onNavigate("menu") }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(21.dp))
+                    }
                 }
             }
         }
@@ -667,7 +791,6 @@ private fun HomeOverlay(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -953,5 +1076,26 @@ private fun PermissionDialog(request: DialogRequest, onAllow: () -> Unit, onDeny
         text = { Text(request.message ?: "") },
         confirmButton = { TextButton(onClick = onAllow) { Text("Permitir") } },
         dismissButton = { TextButton(onClick = onDeny) { Text("Negar") } }
+    )
+}
+
+@Composable
+private fun EdgeSwipeZone(modifier: Modifier, onSwipe: (positive: Boolean) -> Unit) {
+    var totalDx by remember { mutableStateOf(0f) }
+    Box(
+        modifier = modifier.pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { totalDx = 0f },
+                onDragEnd = {
+                    if (totalDx > 42f) onSwipe(true) else if (totalDx < -42f) onSwipe(false)
+                    totalDx = 0f
+                },
+                onDragCancel = { totalDx = 0f },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    totalDx += dragAmount.x
+                }
+            )
+        }
     )
 }

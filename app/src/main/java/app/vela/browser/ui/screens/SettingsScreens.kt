@@ -164,6 +164,7 @@ fun SettingsScreen(graph: AppGraph, onNavigate: (String) -> Unit, onBack: () -> 
                     if (settings.searchEngine == "custom") {
                         TextSetting("URL de busca (%s)", settings.customSearchUrl) { save { graph.settings.setString(PrefKeys.customSearchUrl, it) } }
                     }
+                    TextSetting("User agent personalizado (vazio = padrão, novas abas)", settings.customUserAgent) { save { graph.settings.setString(PrefKeys.customUserAgent, it) } }
                     SwitchRow("Pedir confirmação antes de abrir apps externos", checked = settings.askBeforeOpenExternal, onCheckedChange = { save { graph.settings.setBool(PrefKeys.askBeforeOpenExternal, it) } })
                     SwitchRow("Restaurar sessão ao reabrir", checked = settings.sessionRestore, onCheckedChange = { save { graph.settings.setBool(PrefKeys.sessionRestore, it) } })
                     SwitchRow("Modo desenvolvedor", subtitle = "Habilita ferramentas de depuração e lista de extensões detalhada", checked = settings.devMode, onCheckedChange = { save { graph.settings.setBool(PrefKeys.devMode, it) } })
