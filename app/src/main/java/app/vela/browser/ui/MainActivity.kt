@@ -1,0 +1,94 @@
+// language: Kotlin, file: MainActivity.kt
+package app.vela.browser.ui
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import app.vela.browser.core.VelaApplication
+import app.vela.browser.data.prefs.SettingsData
+import app.vela.browser.ui.theme.VelaTheme
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    private val graph get() = (application as VelaApplication).graph
+    private var pendingUrl: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        graph.currentActivity = this
+        handleIntent(intent)
+        setContent {
+            val settings by graph.settings.flow.collectAsState(initial = SettingsData())
+            VelaTheme(themeMode = settings.themeMode) {
+                var ready by remember { mutableStateOf(graph.bootstrapped) }
+                LaunchedEffect(Unit) {
+                    graph.bootstrap()
+                    val url = pendingUrl
+                    pendingUrl = null
+                    if (!url.isNullOrBlank()) graph.tabs.openNewTab(url, true)
+                    ready = true
+                }
+                if (ready) {
+                    VelaApp(graph = graph)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        graph.currentActivity = this
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (graph.currentActivity === this) graph.currentActivity = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+        val url = pendingUrl
+        if (url != null && graph.bootstrapped) {
+            pendingUrl = null
+            graph.scope.launch { graph.tabs.openNewTab(url, true) }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        graph.engine.onAndroidPermissionResult(requestCode, grantResults)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val data = intent.dataString
+            if (!data.isNullOrBlank() && (data.startsWith("http://") || data.startsWith("https://"))) {
+                pendingUrl = data
+            }
+        }
+    }
+}

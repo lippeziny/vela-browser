@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sail -->
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M52,22 L52,66 L28,66 Z" />
+    <path
+        android:fillColor="#F5B95F"
+        android:pathData="M56,30 L56,66 L78,66 Z" />
+    <!-- Hull -->
+    <path
+        android:fillColor="#F4F7FB"
+        android:pathData="M24,70 L82,70 C78,79 69,83 53,83 C37,83 28,79 24,70 Z" />
+</vector>
