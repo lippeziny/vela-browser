@@ -2,6 +2,7 @@
 package app.vela.browser.core
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -87,18 +88,18 @@ object Diagnostics {
     }
 
     private fun reasonName(reason: Int): String = when (reason) {
-        ActivityManager.REASON_CRASH -> "CRASH"
-        ActivityManager.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
-        ActivityManager.REASON_ANR -> "ANR"
-        ActivityManager.REASON_SIGNALED -> "SIGNALED"
-        ActivityManager.REASON_EXIT_SELF -> "EXIT_SELF"
-        ActivityManager.REASON_LOW_MEMORY -> "LOW_MEMORY"
-        ActivityManager.REASON_USER_REQUESTED -> "USER_REQUESTED"
-        ActivityManager.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
-        ActivityManager.REASON_INITIALIZATION_FAILURE -> "INIT_FAILURE"
-        ActivityManager.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
-        ActivityManager.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE"
-        ActivityManager.REASON_OTHER -> "OTHER"
+        ApplicationExitInfo.REASON_CRASH -> "CRASH"
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+        ApplicationExitInfo.REASON_ANR -> "ANR"
+        ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+        ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+        ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INIT_FAILURE"
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE"
+        ApplicationExitInfo.REASON_OTHER -> "OTHER"
         else -> "UNKNOWN($reason)"
     }
 
