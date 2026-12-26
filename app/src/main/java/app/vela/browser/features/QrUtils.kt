@@ -27,7 +27,6 @@ import java.util.EnumMap
  */
 object QrUtils {
     private const val MAX_DECODE_DIMENSION = 2000
-    private const val DEFAULT_QR_SIZE = 640
     private const val QUIET_ZONE_MODULES = 4
     private const val NO_QR_MESSAGE = "Nenhum QR encontrado na imagem"
 
@@ -39,7 +38,7 @@ object QrUtils {
      */
     fun generateQr(
         text: String,
-        size: Int = DEFAULT_QR_SIZE,
+        size: Int = 640,
         dark: Int = 0xFF0B1020.toInt(),
         light: Int = 0xFFFFFFFF.toInt()
     ): Bitmap? {

@@ -2,7 +2,7 @@
 package app.vela.browser.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -499,7 +499,7 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
                 }
 
                 // find bar
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showFind,
                     enter = fadeIn(tween(160)) + slideInVertically(tween(220)) { -it / 2 },
                     exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it / 2 },
@@ -545,7 +545,7 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
                 }
 
                 // devtools panel
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showDevtools,
                     enter = fadeIn(tween(180)) + slideInVertically(tween(240)) { it / 2 },
                     exit = fadeOut(tween(130)) + slideOutVertically(tween(180)) { it / 2 },

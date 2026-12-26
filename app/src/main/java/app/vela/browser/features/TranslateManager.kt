@@ -46,6 +46,9 @@ object TranslateManager {
         if (dst.isEmpty()) {
             return Result.failure(Exception("Idioma de destino não informado."))
         }
+        if (dst.equals("auto", ignoreCase = true)) {
+            return Result.failure(Exception("Escolha um idioma de destino."))
+        }
         return translateChunks(trimmed, src, dst)
     }
 
@@ -66,6 +69,9 @@ object TranslateManager {
         val dst = target.trim()
         if (dst.isEmpty()) {
             return@withContext Result.failure(Exception("Idioma de destino não informado."))
+        }
+        if (dst.equals("auto", ignoreCase = true)) {
+            return@withContext Result.failure(Exception("Escolha um idioma de destino."))
         }
         val input = normalized.take(MAX_INPUT_CHARS)
         val chunks = splitIntoChunks(input, CHUNK_CHARS)
@@ -158,7 +164,7 @@ object TranslateManager {
         var connection: HttpURLConnection? = null
         try {
             val query = "q=" + URLEncoder.encode(chunk, "UTF-8") +
-                "&langpair=" + URLEncoder.encode("$source|$target", "UTF-8")
+                "&langpair=" + URLEncoder.encode(apiLanguage(source) + "|" + apiLanguage(target), "UTF-8")
             val url = URL("$ENDPOINT?$query")
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -226,6 +232,14 @@ object TranslateManager {
             }
         }
     }
+
+    /**
+     * O código público "auto" é aceito por translate(); a API do MyMemory,
+     * porém, espera "Autodetect" na langpair (verificado: "auto|pt" retorna
+     * responseStatus 403 "'AUTO' IS AN INVALID SOURCE LANGUAGE").
+     */
+    private fun apiLanguage(code: String): String =
+        if (code.equals("auto", ignoreCase = true)) "Autodetect" else code
 
     private val WHITESPACE = Regex("\\s+")
     private val SENTENCE_BREAK = Regex("(?<=[.!?;:。！？])\\s+")

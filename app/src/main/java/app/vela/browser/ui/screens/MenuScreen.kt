@@ -77,6 +77,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.vela.browser.core.AppGraph
+import app.vela.browser.engine.PageState
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private data class MenuItem(
     val label: String,
@@ -89,7 +91,7 @@ private data class MenuItem(
 fun MenuScreen(graph: AppGraph, onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val session by graph.tabs.focusedSession.collectAsState()
-    val fallbackPage = remember { androidx.compose.runtime.MutableStateFlow(app.vela.browser.engine.PageState()) }
+    val fallbackPage = remember { MutableStateFlow(PageState()) }
     val page by (session?.state ?: fallbackPage).collectAsState()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
