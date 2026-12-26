@@ -12,6 +12,10 @@ Não havia imagem de referência no anexo; a identidade visual é original e pro
 
 ## Estado
 
+Correção 0.6.2:
+- corrige crash de inicialização: `TabManager.refreshActiveSession` consultava `ConcurrentHashMap` com id nulo ao carregar workspace
+- diagnósticos gravam `Download/vela-boot.txt` sem duplicar arquivos
+
 Correção 0.6.1:
 - diagnósticos de inicialização e falha gravados em `Download/vela-boot.log`, `Download/vela-crash.txt` e `Download/vela-exit-info.txt` (motivo de saída do processo anterior via ActivityManager)
 - bloqueio de imagens só aplica a preferência experimental do Gecko quando o ajuste muda (evita chamada no boot padrão)

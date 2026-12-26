@@ -761,9 +761,10 @@ class TabManager(
     // ---------------- session publishing ----------------
 
     private fun refreshActiveSession() {
-        val active = if (_privateMode.value) sessions[_privateActiveTabId.value] else sessions[_activeTabId.value]
+        val activeId = if (_privateMode.value) _privateActiveTabId.value else _activeTabId.value
+        val active = activeId?.let { sessions[it] }
         _activeSession.value = active
-        val split = if (_privateMode.value) null else sessions[_splitTabId.value]
+        val split = if (_privateMode.value) null else _splitTabId.value?.let { sessions[it] }
         _splitSession.value = split
         _focusedSession.value = if (_focusedPane.value == 1 && split != null) split else active
     }

@@ -76,7 +76,7 @@ object Diagnostics {
             val line = "${stamp.format(Date())} $message\n"
             val file = File(app.filesDir, "vela-boot.log")
             file.appendText(line)
-            writeFile(app, "vela-boot.log", file.readText().takeLast(16000))
+            writeFile(app, "vela-boot.txt", file.readText().takeLast(16000))
         } catch (_: Exception) {
         }
     }
