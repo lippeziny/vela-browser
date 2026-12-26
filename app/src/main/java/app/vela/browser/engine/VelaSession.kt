@@ -263,8 +263,8 @@ class VelaSession(
                             validFrom = cert?.notBefore?.time ?: 0L,
                             validTo = cert?.notAfter?.time ?: 0L,
                             mode = info.securityMode,
-                            mixedPassive = info.mixedModePassive,
-                            mixedActive = info.mixedModeActive
+                            mixedPassive = info.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED,
+                            mixedActive = info.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED
                         )
                     )
                 }
