@@ -21,3 +21,4 @@
 
 19. **Atualizações in-app.** Consulta a API pública do GitHub (limite de 60 req/h sem token) e baixa o APK debug anexado à release; a instalação depende de permitir "instalar apps desconhecidos" para o Vela. Sem verificação de assinatura do APK baixado.
 20. **PiP.** Só entra pelo botão quando a página reporta mídia ativa (`MediaSession`); não há auto-entrada em fullscreen web nem PiP para vídeo em canvas sem MediaSession. A janela PiP mostra o conteúdo web; controles de mídia do sistema refletem o MediaSession do Gecko.
+21. **Eruda.** Carregado do CDN `cdn.jsdelivr.net/npm/eruda` via injeção da bridge; sites com CSP restritiva podem bloquear o script, e é necessário internet.

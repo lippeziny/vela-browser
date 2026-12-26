@@ -91,3 +91,7 @@ Ferramentas e privacidade
 ## Implementado em 0.5.0
 
 - **Proxy HTTP/SOCKS5**: Ajustes > Privacidade > Rede; `EngineController` gera YAML (`network.proxy.*`) e usa `GeckoRuntimeSettings.Builder.configFilePath`; aplica ao reiniciar.
+
+## Implementado em 0.6.0
+
+- **Eruda no DevTools**: botão "Eruda" no painel Desenvolvedor injeta o console móvel via `bridge.eval` raw (CDN jsDelivr); depende da rede e da CSP da página.

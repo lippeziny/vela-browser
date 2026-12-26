@@ -594,6 +594,15 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit, pip: Boolean = 
                             PillChip("Console", devtoolsTab == "console", { devtoolsTab = "console" })
                             Spacer(Modifier.width(6.dp))
                             PillChip("DOM", devtoolsTab == "dom", { devtoolsTab = "dom" })
+                            Spacer(Modifier.width(6.dp))
+                            TextButton(onClick = {
+                                val s = session ?: return@TextButton
+                                scope.launch {
+                                    val js = "(function(){ if (window.eruda) { try { window.eruda.show && window.eruda.show(); } catch(e){} return 'eruda ja ativo'; } var sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/eruda'; sc.onload=function(){ try { window.eruda.init(); } catch(e){} }; (document.head||document.documentElement).appendChild(sc); return 'eruda injetado'; })()"
+                                    val res = try { graph.engine.bridge.eval(s.session, js, raw = true) } catch (_: Exception) { null }
+                                    devOutput = (devOutput + "\n" + (res?.optString("result")?.takeIf { it.isNotBlank() } ?: "(eruda enviado; verifique a pagina)")).trim().takeLast(6000)
+                                }
+                            }) { Text("Eruda") }
                             Spacer(Modifier.weight(1f))
                             IconButton(onClick = { showDevtools = false }) {
                                 Icon(Icons.Default.Close, contentDescription = "Fechar DevTools")

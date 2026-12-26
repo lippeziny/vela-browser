@@ -12,6 +12,9 @@ Não havia imagem de referência no anexo; a identidade visual é original e pro
 
 ## Estado
 
+Novidades 0.6.0:
+- console Eruda injetável pelo painel Desenvolvedor
+
 Novidades 0.5.0:
 - proxy HTTP/SOCKS5 configurável (Ajustes > Privacidade > Rede; aplica ao reiniciar)
 
