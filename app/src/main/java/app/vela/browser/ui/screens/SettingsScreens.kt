@@ -263,8 +263,8 @@ fun PrivacyScreen(graph: AppGraph, onBack: () -> Unit) {
                         options = listOf("0" to "Desligado", "1" to "Padrão", "2" to "Estrito"),
                         selected = settings.etpLevel.toString()
                     ) { save { graph.settings.setInt(PrefKeys.etpLevel, it.toInt()) } }
-                    SwitchRow("Fingerprinting", "Resistência a impressão digital (RFP)", settings.fingerprintingProtection) { save { graph.settings.setBool(PrefKeys.fingerprintingProtection, it) } }
-                    SwitchRow("Global Privacy Control", null, settings.gpc) { save { graph.settings.setBool(PrefKeys.gpc, it) } }
+                    SwitchRow("Fingerprinting", "Resistência a impressão digital (RFP)", settings.fingerprintingProtection, onCheckedChange = { save { graph.settings.setBool(PrefKeys.fingerprintingProtection, it) } })
+                    SwitchRow("Global Privacy Control", null, settings.gpc, onCheckedChange = { save { graph.settings.setBool(PrefKeys.gpc, it) } })
                 }
             }
 
@@ -286,7 +286,7 @@ fun PrivacyScreen(graph: AppGraph, onBack: () -> Unit) {
             SectionTitle("Rede")
             VelaCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    SwitchRow("Somente HTTPS", null, settings.httpsOnly) { save { graph.settings.setBool(PrefKeys.httpsOnly, it) } }
+                    SwitchRow("Somente HTTPS", null, settings.httpsOnly, onCheckedChange = { save { graph.settings.setBool(PrefKeys.httpsOnly, it) } })
                     Text("DNS sobre HTTPS (TRR)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 6.dp))
                     ChipsRow(
                         options = listOf("0" to "Desligado", "2" to "Preferido", "3" to "Somente DoH"),

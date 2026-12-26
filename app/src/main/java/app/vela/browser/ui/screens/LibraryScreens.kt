@@ -348,6 +348,7 @@ fun BookmarksScreen(graph: AppGraph, onOpen: (String) -> Unit, onBack: () -> Uni
                         scope.launch {
                             graph.db.bookmarkDao().upsert(
                                 BookmarkEntity(
+                                    id = java.util.UUID.randomUUID().toString(),
                                     workspaceId = wsId,
                                     title = activeTab.title.ifBlank { activeTab.url },
                                     url = activeTab.url
@@ -414,6 +415,7 @@ fun BookmarksScreen(graph: AppGraph, onOpen: (String) -> Unit, onBack: () -> Uni
                         scope.launch {
                             graph.db.bookmarkDao().upsert(
                                 BookmarkEntity(
+                                    id = java.util.UUID.randomUUID().toString(),
                                     workspaceId = wsId,
                                     title = title.ifBlank { cleanUrl },
                                     url = cleanUrl,

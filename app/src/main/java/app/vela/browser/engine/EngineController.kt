@@ -15,7 +15,6 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
-import org.mozilla.geckoview.PermissionDelegate
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.ConcurrentHashMap
@@ -221,7 +220,7 @@ class EngineController(
     fun requestAndroidPermissions(
         session: VelaSession,
         permissions: Array<String>,
-        callback: PermissionDelegate.Callback
+        callback: GeckoSession.PermissionDelegate.Callback
     ) {
         val activity = activityRef()
         if (activity == null) {

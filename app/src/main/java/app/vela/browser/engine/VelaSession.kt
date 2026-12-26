@@ -14,7 +14,6 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
-import org.mozilla.geckoview.PermissionDelegate
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.atomic.AtomicLong
@@ -26,7 +25,7 @@ data class SecurityUi(
     val subject: String = "",
     val validFrom: Long = 0L,
     val validTo: Long = 0L,
-    val mode: Int = GeckoSession.SecurityInformation.SECURITY_MODE_UNKNOWN,
+    val mode: Int = GeckoSession.ProgressDelegate.SecurityInformation.SECURITY_MODE_UNKNOWN,
     val mixedPassive: Boolean = false,
     val mixedActive: Boolean = false
 )
@@ -252,7 +251,7 @@ class VelaSession(
                 _state.update { it.copy(progress = progress.coerceIn(0, 100)) }
             }
 
-            override fun onSecurityChange(s: GeckoSession, info: GeckoSession.SecurityInformation) {
+            override fun onSecurityChange(s: GeckoSession, info: GeckoSession.ProgressDelegate.SecurityInformation) {
                 val cert = info.certificate
                 _state.update {
                     it.copy(
@@ -306,7 +305,7 @@ class VelaSession(
             override fun onLocationChange(
                 s: GeckoSession,
                 url: String?,
-                perms: MutableList<PermissionDelegate.ContentPermission>,
+                perms: List<GeckoSession.PermissionDelegate.ContentPermission>,
                 hasUserGesture: Boolean
             ) {
                 val clean = url ?: return
@@ -367,54 +366,54 @@ class VelaSession(
         session.permissionDelegate = object : GeckoSession.PermissionDelegate {
             override fun onContentPermissionRequest(
                 s: GeckoSession,
-                perm: PermissionDelegate.ContentPermission
+                perm: GeckoSession.PermissionDelegate.ContentPermission
             ): GeckoResult<Int>? {
                 val host = hostOf(perm.uri)
                 val rule = engine.siteRuleFor(host)
                 return when (perm.permission) {
-                    PermissionDelegate.PERMISSION_GEOLOCATION -> decide(
+                    GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> decide(
                         rule?.location,
                         "Localização",
                         "Permitir que $host acesse sua localização?",
                         s
                     )
-                    PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> decide(
+                    GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> decide(
                         rule?.notifications,
                         "Notificações",
                         "Permitir que $host envie notificações?",
                         s
                     )
-                    PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,
-                    PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> decide(
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> decide(
                         rule?.autoplay,
                         "Reprodução automática",
                         "Permitir que $host reproduza mídia automaticamente?",
                         s
                     )
-                    PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
-                    PermissionDelegate.PERMISSION_STORAGE_ACCESS -> GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_ALLOW)
-                    PermissionDelegate.PERMISSION_TRACKING -> {
-                        if (rule?.trackingProtection == false) GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_ALLOW)
-                        else GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_DENY)
+                    GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
+                    GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS -> GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                    GeckoSession.PermissionDelegate.PERMISSION_TRACKING -> {
+                        if (rule?.trackingProtection == false) GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                        else GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
                     }
-                    else -> GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_DENY)
+                    else -> GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
                 }
             }
 
             override fun onAndroidPermissionsRequest(
                 s: GeckoSession,
-                permissions: Array<String>,
-                callback: PermissionDelegate.Callback
+                permissions: Array<String>?,
+                callback: GeckoSession.PermissionDelegate.Callback
             ) {
-                engine.requestAndroidPermissions(this@VelaSession, permissions, callback)
+                engine.requestAndroidPermissions(this@VelaSession, permissions ?: emptyArray(), callback)
             }
 
             override fun onMediaPermissionRequest(
                 s: GeckoSession,
                 uri: String,
-                video: Array<PermissionDelegate.MediaSource>,
-                audio: Array<PermissionDelegate.MediaSource>,
-                callback: PermissionDelegate.MediaCallback
+                video: Array<GeckoSession.PermissionDelegate.MediaSource>?,
+                audio: Array<GeckoSession.PermissionDelegate.MediaSource>?,
+                callback: GeckoSession.PermissionDelegate.MediaCallback
             ) {
                 val host = hostOf(uri)
                 val rule = engine.siteRuleFor(host)
@@ -422,8 +421,8 @@ class VelaSession(
                     callback.reject()
                     return
                 }
-                val v = video.firstOrNull { it.source == PermissionDelegate.MediaSource.SOURCE_CAMERA } ?: video.firstOrNull()
-                val a = audio.firstOrNull { it.source == PermissionDelegate.MediaSource.SOURCE_MICROPHONE } ?: audio.firstOrNull()
+                val v = video?.firstOrNull { it.source == GeckoSession.PermissionDelegate.MediaSource.SOURCE_CAMERA } ?: video?.firstOrNull()
+                val a = audio?.firstOrNull { it.source == GeckoSession.PermissionDelegate.MediaSource.SOURCE_MICROPHONE } ?: audio?.firstOrNull()
                 if (v != null || a != null) callback.grant(v, a) else callback.reject()
             }
         }
@@ -494,7 +493,8 @@ class VelaSession(
                 fun addChoices(list: Array<GeckoSession.PromptDelegate.ChoicePrompt.Choice>) {
                     for (c in list) {
                         if (c.separator || c.disabled) continue
-                        if (c.items != null && c.items.isNotEmpty()) addChoices(c.items) else flat.add(DialogChoice(c.id, c.label))
+                        val items = c.items
+                        if (items != null && items.isNotEmpty()) addChoices(items) else flat.add(DialogChoice(c.id, c.label))
                     }
                 }
                 addChoices(prompt.choices)
@@ -516,14 +516,14 @@ class VelaSession(
 
     private fun decide(ruleValue: Int?, label: String, question: String, s: GeckoSession): GeckoResult<Int> {
         when (ruleValue) {
-            1 -> return GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_ALLOW)
-            2 -> return GeckoResult.fromValue(PermissionDelegate.ContentPermission.VALUE_DENY)
+            1 -> return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+            2 -> return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
         }
         val result = GeckoResult<Int>()
         askPermission(label, question) { allow ->
             result.complete(
-                if (allow) PermissionDelegate.ContentPermission.VALUE_ALLOW
-                else PermissionDelegate.ContentPermission.VALUE_DENY
+                if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
             )
         }
         return result
@@ -537,20 +537,22 @@ class VelaSession(
                 var social = 0
                 var miners = 0
                 var email = 0
-                for (e in entries) {
-                    if (!e.blocked) continue
-                    val c = e.count.coerceAtLeast(1)
-                    when (e.category) {
-                        ContentBlockingController.BLOCKED_TRACKING_CONTENT -> trackers += c
-                        ContentBlockingController.BLOCKED_FINGERPRINTING_CONTENT -> fingerprinters += c
-                        ContentBlockingController.BLOCKED_SOCIALTRACKING_CONTENT -> social += c
-                        ContentBlockingController.BLOCKED_CRYPTOMINING_CONTENT -> miners += c
-                        ContentBlockingController.BLOCKED_EMAILTRACKING_CONTENT -> email += c
-                        ContentBlockingController.BLOCKED_UNSAFE_CONTENT -> trackers += c
-                        ContentBlockingController.COOKIES_BLOCKED_TRACKER,
-                        ContentBlockingController.COOKIES_BLOCKED_SOCIALTRACKER,
-                        ContentBlockingController.COOKIES_BLOCKED_FOREIGN,
-                        ContentBlockingController.COOKIES_BLOCKED_BY_PERMISSION -> trackers += c
+                for (entry in entries ?: emptyList()) {
+                    for (e in entry.blockingData) {
+                        if (!e.blocked) continue
+                        val c = e.count.coerceAtLeast(1)
+                        when (e.category) {
+                            ContentBlockingController.Event.BLOCKED_TRACKING_CONTENT -> trackers += c
+                            ContentBlockingController.Event.BLOCKED_FINGERPRINTING_CONTENT -> fingerprinters += c
+                            ContentBlockingController.Event.BLOCKED_SOCIALTRACKING_CONTENT -> social += c
+                            ContentBlockingController.Event.BLOCKED_CRYPTOMINING_CONTENT -> miners += c
+                            ContentBlockingController.Event.BLOCKED_EMAILTRACKING_CONTENT -> email += c
+                            ContentBlockingController.Event.BLOCKED_UNSAFE_CONTENT -> trackers += c
+                            ContentBlockingController.Event.COOKIES_BLOCKED_TRACKER,
+                            ContentBlockingController.Event.COOKIES_BLOCKED_SOCIALTRACKER,
+                            ContentBlockingController.Event.COOKIES_BLOCKED_FOREIGN,
+                            ContentBlockingController.Event.COOKIES_BLOCKED_BY_PERMISSION -> trackers += c
+                        }
                     }
                 }
                 _state.update {

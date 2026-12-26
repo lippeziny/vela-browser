@@ -44,8 +44,9 @@ class BridgeManager(
         if (installedFlag.get()) return
         val controller = runtime.webExtensionController
         controller.ensureBuiltIn(BRIDGE_URI, BRIDGE_ID).accept({ ext ->
-            extension = ext
-            ext.setMessageDelegate(object : WebExtension.MessageDelegate {
+            val installed = ext ?: return@accept
+            extension = installed
+            installed.setMessageDelegate(object : WebExtension.MessageDelegate {
                 override fun onMessage(
                     nativeApp: String,
                     message: Any,
