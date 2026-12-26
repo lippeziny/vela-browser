@@ -12,6 +12,9 @@ Não havia imagem de referência no anexo; a identidade visual é original e pro
 
 ## Estado
 
+Novidades 0.5.0:
+- proxy HTTP/SOCKS5 configurável (Ajustes > Privacidade > Rede; aplica ao reiniciar)
+
 Novidades 0.4.0:
 - Picture-in-picture: botão PiP na barra superior quando há mídia ativa na página; o conteúdo web ocupa a janela PiP sem a chrome do navegador; Gecko notificado via `onPipModeChanged`
 

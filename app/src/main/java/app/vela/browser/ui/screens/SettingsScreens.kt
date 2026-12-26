@@ -298,6 +298,22 @@ fun PrivacyScreen(graph: AppGraph, onBack: () -> Unit) {
                         selected = settings.dohMode.toString()
                     ) { save { graph.settings.setInt(PrefKeys.dohMode, it.toInt()) } }
                     TextSetting("Provedor DoH", settings.dohUri) { save { graph.settings.setString(PrefKeys.dohUri, it) } }
+                    SwitchRow("Usar proxy", "Aplica ao reiniciar o app", settings.proxyEnabled, onCheckedChange = { save { graph.settings.setBool(PrefKeys.proxyEnabled, it) } })
+                    if (settings.proxyEnabled) {
+                        ChipsRow(
+                            options = listOf("socks5" to "SOCKS5", "http" to "HTTP"),
+                            selected = settings.proxyType
+                        ) { save { graph.settings.setString(PrefKeys.proxyType, it) } }
+                        TextSetting("Host do proxy", settings.proxyHost) { save { graph.settings.setString(PrefKeys.proxyHost, it.trim()) } }
+                        TextSetting("Porta do proxy", settings.proxyPort.toString()) { v ->
+                            v.trim().toIntOrNull()?.takeIf { it in 1..65535 }?.let { p ->
+                                save { graph.settings.setInt(PrefKeys.proxyPort, p) }
+                            }
+                        }
+                        if (settings.proxyType == "socks5") {
+                            SwitchRow("DNS remoto (SOCKS5)", null, settings.proxyRemoteDns, onCheckedChange = { save { graph.settings.setBool(PrefKeys.proxyRemoteDns, it) } })
+                        }
+                    }
                 }
             }
 

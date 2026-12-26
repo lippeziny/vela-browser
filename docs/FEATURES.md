@@ -87,3 +87,7 @@ Ferramentas e privacidade
 ## Implementado em 0.4.0
 
 - **Picture-in-Picture (vídeo)**: `MediaSession.Delegate` na `VelaSession` expõe `PageState.mediaActive`; botão PiP na barra superior quando ativo (API 26+). `MainActivity` entra em PiP (`supportsPictureInPicture`, 16:9), oculta a chrome do navegador durante o PiP e notifica `CompositorController.onPipModeChanged`. Sem auto-entrada por fullscreen da web; só botão explícito.
+
+## Implementado em 0.5.0
+
+- **Proxy HTTP/SOCKS5**: Ajustes > Privacidade > Rede; `EngineController` gera YAML (`network.proxy.*`) e usa `GeckoRuntimeSettings.Builder.configFilePath`; aplica ao reiniciar.

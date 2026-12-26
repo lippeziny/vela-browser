@@ -73,6 +73,7 @@ class EngineController(
             .allowInsecureConnections(if (settings.httpsOnly) GeckoRuntimeSettings.HTTPS_ONLY else GeckoRuntimeSettings.ALLOW_ALL)
             .trustedRecursiveResolverMode(settings.dohMode)
             .trustedRecursiveResolverUri(settings.dohUri.ifBlank { "https://dns.quad9.net/dns-query" })
+        applyProxyConfig(builder, settings)
         val rt = GeckoRuntime.create(context, builder.build())
         rt.settings.setFingerprintingProtection(settings.fingerprintingProtection)
         rt.settings.setFingerprintingProtectionPrivateBrowsing(true)
@@ -147,6 +148,35 @@ class EngineController(
             .cookieBannerHandlingMode(settings.cookieBannerMode)
             .cookiePurging(settings.clearOnExit)
             .build()
+    }
+
+    /** Boot-time proxy via Gecko YAML config; changes take effect on next app restart. */
+    private fun applyProxyConfig(builder: GeckoRuntimeSettings.Builder, settings: SettingsData) {
+        val file = java.io.File(context.filesDir, "gecko_proxy.yaml")
+        val host = settings.proxyHost.trim()
+        if (!settings.proxyEnabled || host.isBlank() || settings.proxyPort !in 1..65535) {
+            try { if (file.exists()) file.delete() } catch (_: Exception) {}
+            return
+        }
+        try {
+            val quoted = host.replace("\\", "\\\\").replace("\"", "\\\"")
+            val port = settings.proxyPort
+            val prefs = if (settings.proxyType == "http") {
+                "  network.proxy.http: \"$quoted\"\n" +
+                    "  network.proxy.http_port: $port\n" +
+                    "  network.proxy.ssl: \"$quoted\"\n" +
+                    "  network.proxy.ssl_port: $port"
+            } else {
+                "  network.proxy.socks: \"$quoted\"\n" +
+                    "  network.proxy.socks_port: $port\n" +
+                    "  network.proxy.socks_version: 5\n" +
+                    "  network.proxy.socks_remote_dns: " + if (settings.proxyRemoteDns) "true" else "false"
+            }
+            val yaml = "prefs:\n  network.proxy.type: 1\n$prefs\n  network.proxy.no_proxies_on: \"localhost, 127.0.0.1\"\n"
+            file.writeText(yaml, Charsets.UTF_8)
+            builder.configFilePath(file.absolutePath)
+        } catch (_: Exception) {
+        }
     }
 
     @OptIn(ExperimentalGeckoViewApi::class)

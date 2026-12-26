@@ -5,7 +5,7 @@
 3. **Extensões exigem assinatura.** O GeckoView recusa WebExtensions sem assinatura válida de distribuidor confiável. A bridge embutida é auto-aprovada; extensões de terceiros passam pela tela de extensões.
 4. **Autofill/Google Password Manager.** O Vela não conecta o `AutofillService` do Google Play Services aos formulários do GeckoView, não exporta senhas e não implementa passkeys na UI. A tela "Senhas e autofill" descreve esse estado.
 5. **IA local.** Nenhum modelo é embutido ou baixado. `AiManager` responde `disponível = false` e retorna `null`; nada é enviado para servidores.
-6. **Proxy/SOCKS5/Tor.** Não há UI nem configuração de proxy em 0.2.0.
+6. **Proxy/SOCKS5/Tor.** Proxy HTTP e SOCKS5 configurado via YAML de boot do Gecko (`configFilePath` em `filesDir/gecko_proxy.yaml`); a mudança vale na próxima abertura do app. Sem autenticação de proxy, sem regras por site e sem Tor embutido — para Tor, aponte SOCKS5 para 127.0.0.1:9050 com Orbot. DNS remoto só para SOCKS5.
 7. **Gestos.** Os deslizes são aplicados à superfície do navegador conforme as ações configuradas (voltar/avançar/abas). O reconhecimento só atua quando a página não pode rolar horizontalmente naquela direção; conteúdo com scroll horizontal mantém o gesto de rolagem.
 8. **Bloqueio de imagens.** Usa a preferência do Gecko `permissions.default.image` via `GeckoPreferenceController` (API experimental): bloqueia imagens http/https (inclui `TYPE_IMAGE`/`TYPE_IMAGESET`); `data:`/`blob:` e imagens já carregadas permanecem até recarregar. Alternar exige recarregar a página.
 9. **User agent customizado.** Aplicado às sessões do navegador; alterações podem exigir recarregar a página para surtir efeito, e sites ainda podem detectar o cliente por outros sinais.

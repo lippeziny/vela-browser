@@ -59,6 +59,11 @@ object PrefKeys {
     val sessionRestore = booleanPreferencesKey("session_restore")
     val lastBackupAt = longPreferencesKey("last_backup_at")
     val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
+    val proxyEnabled = booleanPreferencesKey("proxy_enabled")
+    val proxyType = stringPreferencesKey("proxy_type")
+    val proxyHost = stringPreferencesKey("proxy_host")
+    val proxyPort = intPreferencesKey("proxy_port")
+    val proxyRemoteDns = booleanPreferencesKey("proxy_remote_dns")
 }
 
 data class SettingsData(
@@ -103,7 +108,12 @@ data class SettingsData(
     val customUserAgent: String = "",
     val sessionRestore: Boolean = true,
     val lastBackupAt: Long = 0L,
-    val autoUpdateCheck: Boolean = true
+    val autoUpdateCheck: Boolean = true,
+    val proxyEnabled: Boolean = false,
+    val proxyType: String = "socks5",
+    val proxyHost: String = "",
+    val proxyPort: Int = 9050,
+    val proxyRemoteDns: Boolean = true
 )
 
 class SettingsStore(private val context: Context) {
@@ -154,7 +164,12 @@ class SettingsStore(private val context: Context) {
             customUserAgent = p[PrefKeys.customUserAgent] ?: d.customUserAgent,
             sessionRestore = p[PrefKeys.sessionRestore] ?: d.sessionRestore,
             lastBackupAt = p[PrefKeys.lastBackupAt] ?: d.lastBackupAt,
-            autoUpdateCheck = p[PrefKeys.autoUpdateCheck] ?: d.autoUpdateCheck
+            autoUpdateCheck = p[PrefKeys.autoUpdateCheck] ?: d.autoUpdateCheck,
+            proxyEnabled = p[PrefKeys.proxyEnabled] ?: d.proxyEnabled,
+            proxyType = p[PrefKeys.proxyType] ?: d.proxyType,
+            proxyHost = p[PrefKeys.proxyHost] ?: d.proxyHost,
+            proxyPort = p[PrefKeys.proxyPort] ?: d.proxyPort,
+            proxyRemoteDns = p[PrefKeys.proxyRemoteDns] ?: d.proxyRemoteDns
         )
     }
 
