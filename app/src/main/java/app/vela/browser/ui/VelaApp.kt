@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -56,38 +57,49 @@ fun VelaApp(graph: AppGraph) {
         stack.clear()
         route = "browser"
     }
-    BackHandler(enabled = route != "browser") { back() }
+    val pipMode by graph.pipMode.collectAsState()
+    LaunchedEffect(pipMode) {
+        if (pipMode) {
+            stack.clear()
+            route = "browser"
+        }
+    }
+    BackHandler(enabled = !pipMode && route != "browser") { back() }
     val updateState by graph.updates.state.collectAsState()
 
     Box(Modifier.fillMaxSize()) {
-    when (route) {
-        "menu" -> {
-            BrowserScreen(graph, go)
-            MenuScreen(graph, go, back)
+        if (pipMode) {
+            BrowserScreen(graph, go, pip = true)
+        } else {
+            when (route) {
+                "menu" -> {
+                    BrowserScreen(graph, go)
+                    MenuScreen(graph, go, back)
+                }
+                "tabs" -> TabsScreen(graph, back)
+                "workspaces" -> WorkspacesScreen(graph, back)
+                "history" -> HistoryScreen(graph, openUrl, back)
+                "bookmarks" -> BookmarksScreen(graph, openUrl, back)
+                "downloads" -> DownloadsScreen(graph, back)
+                "library" -> LibraryScreen(graph, openUrl, back)
+                "settings" -> SettingsScreen(graph, go, back)
+                "privacy" -> PrivacyScreen(graph, back)
+                "userscripts" -> UserscriptsScreen(graph, back)
+                "cosmetic" -> CosmeticRulesScreen(graph, back)
+                "extensions" -> ExtensionsScreen(graph, back)
+                "webapps" -> WebAppsScreen(graph, back)
+                "backup" -> BackupScreen(graph, back)
+                "passwords" -> PasswordsScreen(graph, back)
+                "ai" -> AiScreen(graph, back)
+                "gestures" -> GesturesScreen(graph, back)
+                "translate" -> TranslateScreen(graph, back)
+                "qr" -> QrScreen(graph, openUrl, back)
+                "updates" -> UpdateScreen(graph, back)
+                else -> BrowserScreen(graph, go)
+            }
+            if (updateState is UpdateState.Available) {
+                UpdateDialog(graph) { graph.updates.dismiss() }
+            }
         }
-        "tabs" -> TabsScreen(graph, back)
-        "workspaces" -> WorkspacesScreen(graph, back)
-        "history" -> HistoryScreen(graph, openUrl, back)
-        "bookmarks" -> BookmarksScreen(graph, openUrl, back)
-        "downloads" -> DownloadsScreen(graph, back)
-        "library" -> LibraryScreen(graph, openUrl, back)
-        "settings" -> SettingsScreen(graph, go, back)
-        "privacy" -> PrivacyScreen(graph, back)
-        "userscripts" -> UserscriptsScreen(graph, back)
-        "cosmetic" -> CosmeticRulesScreen(graph, back)
-        "extensions" -> ExtensionsScreen(graph, back)
-        "webapps" -> WebAppsScreen(graph, back)
-        "backup" -> BackupScreen(graph, back)
-        "passwords" -> PasswordsScreen(graph, back)
-        "ai" -> AiScreen(graph, back)
-        "gestures" -> GesturesScreen(graph, back)
-        "translate" -> TranslateScreen(graph, back)
-        "qr" -> QrScreen(graph, openUrl, back)
-        "updates" -> UpdateScreen(graph, back)
-        else -> BrowserScreen(graph, go)
-    }
-    if (updateState is UpdateState.Available) {
-        UpdateDialog(graph) { graph.updates.dismiss() }
-    }
     }
 }

@@ -48,6 +48,7 @@ class EngineController(
     var onRuntimeReady: () -> Unit = {}
 
     private val androidPermissionCallbacks = ConcurrentHashMap<Int, (Boolean) -> Unit>()
+    private val liveSessions: MutableSet<VelaSession> = ConcurrentHashMap.newKeySet<VelaSession>()
     private var nextPermissionCode = 4200
 
     fun runtimeOrNull(): GeckoRuntime? = runtime
@@ -195,7 +196,7 @@ class EngineController(
         userAgent: String = currentSettings.customUserAgent.trim()
     ): VelaSession {
         val rt = runtime ?: error("GeckoRuntime not initialized")
-        return VelaSession(
+        val created = VelaSession(
             tabId = tabId,
             workspaceId = workspaceId,
             privateMode = privateMode,
@@ -208,6 +209,22 @@ class EngineController(
             allowTracking = trackingProtection,
             initialUserAgent = userAgent
         )
+        liveSessions.add(created)
+        return created
+    }
+
+    fun onSessionClosed(session: VelaSession) {
+        liveSessions.remove(session)
+    }
+
+    /** Propagates PiP mode changes to every live GeckoSession compositor. */
+    fun notifyPipMode(enabled: Boolean) {
+        for (session in liveSessions) {
+            try {
+                session.session.getCompositorController().onPipModeChanged(enabled)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun onSessionLocation(session: VelaSession, url: String) = onLocation(session, url)

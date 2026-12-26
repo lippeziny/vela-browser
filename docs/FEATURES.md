@@ -83,3 +83,7 @@ Ferramentas e privacidade
 
 - **Bloqueio de imagens real**: `GeckoPreferenceController.setGeckoPref("permissions.default.image", 2|1, PREF_BRANCH_USER)` aplicado na criação do runtime e ao alternar em Ajustes > Privacidade.
 - **Limpar ao sair real**: `EngineController.clearAllData()` via `StorageController.ClearFlags.ALL`; executado no boot seguinte e em `MainActivity.onDestroy` quando `isFinishing`; histórico do app limpo junto.
+
+## Implementado em 0.4.0
+
+- **Picture-in-Picture (vídeo)**: `MediaSession.Delegate` na `VelaSession` expõe `PageState.mediaActive`; botão PiP na barra superior quando ativo (API 26+). `MainActivity` entra em PiP (`supportsPictureInPicture`, 16:9), oculta a chrome do navegador durante o PiP e notifica `CompositorController.onPipModeChanged`. Sem auto-entrada por fullscreen da web; só botão explícito.

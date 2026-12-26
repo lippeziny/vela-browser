@@ -14,6 +14,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.atomic.AtomicLong
@@ -72,6 +73,7 @@ data class PageState(
     val fullscreen: Boolean = false,
     val isPrivate: Boolean = false,
     val crashed: Boolean = false,
+    val mediaActive: Boolean = false,
     val sessionStateJson: String? = null
 ) {
     val hasError: Boolean get() = errorCode != 0
@@ -179,6 +181,7 @@ class VelaSession(
         try { engine.bridge.disconnectSession(session) } catch (_: Exception) {}
         try { session.setActive(false) } catch (_: Exception) {}
         try { session.close() } catch (_: Exception) {}
+        engine.onSessionClosed(this)
     }
 
     // ---------------- Dialog resolution ----------------
@@ -276,6 +279,28 @@ class VelaSession(
                 val json = sessionState.toString()
                 _state.update { it.copy(sessionStateJson = json) }
                 engine.onSessionStateChanged(this@VelaSession, json)
+            }
+        }
+
+        session.mediaSessionDelegate = object : MediaSession.Delegate {
+            override fun onActivated(s: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(mediaActive = true) }
+            }
+
+            override fun onDeactivated(s: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(mediaActive = false) }
+            }
+
+            override fun onPlay(s: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(mediaActive = true) }
+            }
+
+            override fun onPause(s: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(mediaActive = mediaSession.isActive) }
+            }
+
+            override fun onStop(s: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(mediaActive = false) }
             }
         }
 

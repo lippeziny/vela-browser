@@ -1,8 +1,12 @@
 // language: Kotlin, file: MainActivity.kt
 package app.vela.browser.ui
 
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -26,10 +30,12 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as VelaApplication).graph
     private var pendingUrl: String? = null
+    private val requestPipAction: () -> Unit = { enterPip() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         graph.currentActivity = this
+        graph.requestPip = requestPipAction
         handleIntent(intent)
         setContent {
             val settings by graph.settings.flow.collectAsState(initial = SettingsData())
@@ -62,6 +68,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         graph.currentActivity = this
+        graph.requestPip = requestPipAction
     }
 
     override fun onPause() {
@@ -69,8 +76,28 @@ class MainActivity : ComponentActivity() {
         if (graph.currentActivity === this) graph.currentActivity = null
     }
 
+    fun enterPip() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                enterPictureInPictureMode(
+                    PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(16, 9))
+                        .build()
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        graph.setPipMode(isInPictureInPictureMode)
+        graph.engine.notifyPipMode(isInPictureInPictureMode)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        if (graph.requestPip === requestPipAction) graph.requestPip = null
         if (isFinishing && graph.bootstrapped && graph.latestSettings.clearOnExit) {
             graph.engine.clearAllData()
             graph.scope.launch {

@@ -12,6 +12,9 @@ Não havia imagem de referência no anexo; a identidade visual é original e pro
 
 ## Estado
 
+Novidades 0.4.0:
+- Picture-in-picture: botão PiP na barra superior quando há mídia ativa na página; o conteúdo web ocupa a janela PiP sem a chrome do navegador; Gecko notificado via `onPipModeChanged`
+
 Novidades 0.3.0:
 - verificador de atualizações no GitHub: consulta a última release ao abrir (ajustável em Ajustes), compara versão, baixa o APK e abre o instalador do Android; permissão de fontes desconhecidas solicitada quando necessária
 - grade de abas em 2 colunas (Ajustes > Abas > Grade ou botão na tela de abas)

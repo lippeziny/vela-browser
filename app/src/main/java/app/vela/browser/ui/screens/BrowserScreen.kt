@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -94,6 +95,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Build
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.activity.compose.BackHandler
 import app.vela.browser.browser.UrlUtils
@@ -125,7 +127,7 @@ fun GeckoHost(session: GeckoSession?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
+fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit, pip: Boolean = false) {
     val settings by graph.settings.flow.collectAsState(initial = SettingsData())
     val activeSession by graph.tabs.activeSession.collectAsState()
     val splitSession by graph.tabs.splitSession.collectAsState()
@@ -146,6 +148,17 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
     val page by (session?.state ?: nonePage).collectAsState()
     val dialog by (session?.dialog ?: noneDialog).collectAsState()
     val permission by (session?.permissionPrompt ?: noneDialog).collectAsState()
+
+    if (pip) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            GeckoHost(session?.session, Modifier.fillMaxSize())
+        }
+        return
+    }
 
     val activeTab = if (privateMode) privateTabs.firstOrNull { it.id == privateActiveTabId }
     else tabs.firstOrNull { it.id == activeTabId }
@@ -377,6 +390,20 @@ fun BrowserScreen(graph: AppGraph, onNavigate: (String) -> Unit) {
                     }
                 }
                 Spacer(Modifier.width(8.dp))
+                if (page.mediaActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)), RoundedCornerShape(50))
+                            .clickable { graph.requestPip?.invoke() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.PictureInPicture, contentDescription = "Picture-in-picture", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 Box(
                     modifier = Modifier
                         .size(46.dp)

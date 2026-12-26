@@ -22,6 +22,9 @@ import app.vela.browser.webapps.WebAppManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -35,6 +38,21 @@ class AppGraph(context: Context) {
 
     @Volatile var currentActivity: Activity? = null
     @Volatile var latestSettings: SettingsData = SettingsData()
+
+    /** True while the main activity is in PiP. */
+    @Volatile var inPip: Boolean = false
+
+    /** Set by MainActivity to request PiP entry from the UI. */
+    @Volatile var requestPip: (() -> Unit)? = null
+
+    private val _pipMode = MutableStateFlow(false)
+    /** Observable PiP state for Compose chrome visibility. */
+    val pipMode: StateFlow<Boolean> = _pipMode.asStateFlow()
+
+    fun setPipMode(enabled: Boolean) {
+        inPip = enabled
+        _pipMode.value = enabled
+    }
 
     val engine = EngineController(appContext, scope) { currentActivity }
 
