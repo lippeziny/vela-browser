@@ -78,7 +78,6 @@ class EngineController(
         rt.settings.setFingerprintingProtection(settings.fingerprintingProtection)
         rt.settings.setFingerprintingProtectionPrivateBrowsing(true)
         runtime = rt
-        applyImageBlocking(settings.blockImages)
 
         // Auto-approve install/update prompts for the built-in bridge only.
         rt.webExtensionController.promptDelegate = object : WebExtensionControllerPromptAdapter() {
@@ -179,14 +178,18 @@ class EngineController(
         }
     }
 
+    private var imageBlockingApplied: Boolean = false
+
     @OptIn(ExperimentalGeckoViewApi::class)
     private fun applyImageBlocking(block: Boolean) {
+        if (imageBlockingApplied == block) return
         try {
             GeckoPreferenceController.setGeckoPref(
                 "permissions.default.image",
                 if (block) 2 else 1,
                 GeckoPreferenceController.PREF_BRANCH_USER
             )
+            imageBlockingApplied = block
         } catch (_: Exception) {
         }
     }

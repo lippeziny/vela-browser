@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.vela.browser.core.Diagnostics.log(this, "MainActivity.onCreate")
         graph.currentActivity = this
         graph.requestPip = requestPipAction
         handleIntent(intent)

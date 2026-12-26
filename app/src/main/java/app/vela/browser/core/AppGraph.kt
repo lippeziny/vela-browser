@@ -90,9 +90,11 @@ class AppGraph(context: Context) {
 
     suspend fun bootstrap(): Boolean = bootMutex.withLock {
         if (bootstrapped) return@withLock true
+        Diagnostics.log(appContext, "bootstrap start")
         val initial = settings.flow.first()
         latestSettings = initial
         engine.ensureRuntime(initial)
+        Diagnostics.log(appContext, "runtime ready")
 
         if (initial.clearOnExit) {
             engine.clearAllData()
@@ -141,7 +143,9 @@ class AppGraph(context: Context) {
         }
 
         tabs.boot(initial.activeWorkspaceId)
+        Diagnostics.log(appContext, "tabs booted")
         bootstrapped = true
+        Diagnostics.log(appContext, "bootstrap done")
         true
     }
 }

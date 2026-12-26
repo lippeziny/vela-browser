@@ -12,7 +12,11 @@ class VelaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Diagnostics.installCrashHandler(this)
+        Diagnostics.dumpPreviousExit(this)
+        Diagnostics.log(this, "Application.onCreate start")
         graph = AppGraph(this)
+        Diagnostics.log(this, "AppGraph created")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)
             nm?.createNotificationChannel(
