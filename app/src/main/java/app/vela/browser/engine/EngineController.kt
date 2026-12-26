@@ -11,10 +11,13 @@ import app.vela.browser.data.db.SiteRuleEntity
 import app.vela.browser.data.prefs.SettingsData
 import kotlinx.coroutines.CoroutineScope
 import org.mozilla.geckoview.ContentBlocking
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
+import org.mozilla.geckoview.GeckoPreferenceController
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.ConcurrentHashMap
@@ -73,6 +76,7 @@ class EngineController(
         rt.settings.setFingerprintingProtection(settings.fingerprintingProtection)
         rt.settings.setFingerprintingProtectionPrivateBrowsing(true)
         runtime = rt
+        applyImageBlocking(settings.blockImages)
 
         // Auto-approve install/update prompts for the built-in bridge only.
         rt.webExtensionController.promptDelegate = object : WebExtensionControllerPromptAdapter() {
@@ -119,6 +123,7 @@ class EngineController(
             rt.settings.setTrustedRecursiveResolverMode(settings.dohMode)
             rt.settings.setTrustedRecursiveResolverUri(settings.dohUri.ifBlank { "https://dns.quad9.net/dns-query" })
             rt.settings.setPreferredColorScheme(colorScheme(settings))
+            applyImageBlocking(settings.blockImages)
         } catch (_: Exception) {
             // Settings rejected by this engine build: runtime keeps the previous values.
         }
@@ -141,6 +146,18 @@ class EngineController(
             .cookieBannerHandlingMode(settings.cookieBannerMode)
             .cookiePurging(settings.clearOnExit)
             .build()
+    }
+
+    @OptIn(ExperimentalGeckoViewApi::class)
+    private fun applyImageBlocking(block: Boolean) {
+        try {
+            GeckoPreferenceController.setGeckoPref(
+                "permissions.default.image",
+                if (block) 2 else 1,
+                GeckoPreferenceController.PREF_BRANCH_USER
+            )
+        } catch (_: Exception) {
+        }
     }
 
     private fun colorScheme(settings: SettingsData): Int = when (settings.themeMode) {
@@ -246,6 +263,14 @@ class EngineController(
         val rt = runtime ?: return
         try {
             rt.storageController.clearDataForSessionContext(contextId)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun clearAllData() {
+        val rt = runtime ?: return
+        try {
+            rt.storageController.clearData(StorageController.ClearFlags.ALL)
         } catch (_: Exception) {
         }
     }

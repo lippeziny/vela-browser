@@ -1,4 +1,4 @@
-# Limitações conhecidas — 0.2.0
+# Limitações conhecidas — 0.3.0
 
 1. **Sem imagem de referência visual.** O anexo da especificação não continha imagem; a identidade "Vela" é provisória e original.
 2. **APK grande.** O GeckoView embute bibliotecas nativas pesadas; o APK debug fica na casa de ~500 MB.
@@ -7,9 +7,9 @@
 5. **IA local.** Nenhum modelo é embutido ou baixado. `AiManager` responde `disponível = false` e retorna `null`; nada é enviado para servidores.
 6. **Proxy/SOCKS5/Tor.** Não há UI nem configuração de proxy em 0.2.0.
 7. **Gestos.** Os deslizes são aplicados à superfície do navegador conforme as ações configuradas (voltar/avançar/abas). O reconhecimento só atua quando a página não pode rolar horizontalmente naquela direção; conteúdo com scroll horizontal mantém o gesto de rolagem.
-8. **Bloqueio de imagens.** Aplicado via preferência do Gecko; pode não bloquear imagens já presentes no cache ou carregadas como background CSS. Recarregue a página após alternar.
+8. **Bloqueio de imagens.** Usa a preferência do Gecko `permissions.default.image` via `GeckoPreferenceController` (API experimental): bloqueia imagens http/https (inclui `TYPE_IMAGE`/`TYPE_IMAGESET`); `data:`/`blob:` e imagens já carregadas permanecem até recarregar. Alternar exige recarregar a página.
 9. **User agent customizado.** Aplicado às sessões do navegador; alterações podem exigir recarregar a página para surtir efeito, e sites ainda podem detectar o cliente por outros sinais.
-10. **Limpar ao sair.** Usa `cookiePurging` do Gecko (`ContentBlocking.Settings.cookiePurging`): limpa cookies e dados de sites no encerramento do runtime, mas não apaga downloads, histórico ou favoritos do Vela. Para esses, use as ações manuais de Privacidade.
+10. **Limpar ao sair.** Ao marcar a opção, o Vela chama `StorageController.clearData(ALL)` do Gecko (cookies, cache, histórico do Gecko, DOM storage, permissões, sessões de auth) e apaga o histórico do app na inicialização seguinte e ao fechar a atividade; favoritos, downloads e senhas do Vela não são apagados. O Android pode matar o processo sem callback — por isso a limpeza também roda no próximo boot. `cookiePurging` continua ativo como camada extra de ETP.
 11. **Tradução.** Usa API pública gratuita (MyMemory/LibreTranslate) com limites de taxa e sem garantia de disponibilidade; o texto enviado é processado por servidores de terceiros.
 12. **QR.** O leitor decodifica arquivos de imagem; não há scanner por câmera.
 13. **Downloads sem pausa/retomada.** Cancelar interrompe e marca como cancelado; não há retomada por `Range`.
@@ -18,3 +18,5 @@
 16. **Backup.** Restauração sobrescreve por chave (id); não há resolução de conflitos nem backup incremental.
 17. **Vault PIN/biometria.** `LockManager` está implementado como utilitário; a tela de bloqueio do app na inicialização não foi ligada.
 18. **Schema v1.** Sem migrações; mudar entidades exige incrementar versão e adicionar `Migration`.
+
+19. **Atualizações in-app.** Consulta a API pública do GitHub (limite de 60 req/h sem token) e baixa o APK debug anexado à release; a instalação depende de permitir "instalar apps desconhecidos" para o Vela. Sem verificação de assinatura do APK baixado.

@@ -76,6 +76,16 @@ class AppGraph(context: Context) {
         latestSettings = initial
         engine.ensureRuntime(initial)
 
+        if (initial.clearOnExit) {
+            engine.clearAllData()
+            scope.launch {
+                try {
+                    db.workspaceDao().getAll().forEach { ws -> db.historyDao().clear(ws.id) }
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         workspaces = WorkspaceManager(db, engine)
         tabs = TabManager(appContext, db, engine, workspaces, settings, scope)
         downloads = DownloadManager(appContext, db, scope)

@@ -69,6 +69,19 @@ class MainActivity : ComponentActivity() {
         if (graph.currentActivity === this) graph.currentActivity = null
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing && graph.bootstrapped && graph.latestSettings.clearOnExit) {
+            graph.engine.clearAllData()
+            graph.scope.launch {
+                try {
+                    graph.db.workspaceDao().getAll().forEach { ws -> graph.db.historyDao().clear(ws.id) }
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)

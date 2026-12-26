@@ -185,7 +185,8 @@ fun SettingsScreen(graph: AppGraph, onNavigate: (String) -> Unit, onBack: () -> 
                     ) { save { graph.settings.setInt(PrefKeys.etpLevel, it.toInt()) } }
                     SwitchRow("Proteção contra fingerprinting", checked = settings.fingerprintingProtection, onCheckedChange = { save { graph.settings.setBool(PrefKeys.fingerprintingProtection, it) } })
                     SwitchRow("Global Privacy Control (GPC)", checked = settings.gpc, onCheckedChange = { save { graph.settings.setBool(PrefKeys.gpc, it) } })
-                    SwitchRow("Limpar dados ao sair", checked = settings.clearOnExit, onCheckedChange = { save { graph.settings.setBool(PrefKeys.clearOnExit, it) } })
+                    SwitchRow("Bloquear imagens", subtitle = "Preferência do Gecko; recarregue a página", checked = settings.blockImages, onCheckedChange = { save { graph.settings.setBool(PrefKeys.blockImages, it) } })
+                    SwitchRow("Limpar dados ao sair", subtitle = "Limpa cookies, cache, histórico e dados de sites ao fechar/abrir", checked = settings.clearOnExit, onCheckedChange = { save { graph.settings.setBool(PrefKeys.clearOnExit, it) } })
                     RowItem("Senhas e autofill", "Estado real da integração com o Android", Icons.Default.Fingerprint, onClick = { onNavigate("passwords") })
                 }
             }

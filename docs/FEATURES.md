@@ -78,3 +78,8 @@ Ferramentas e privacidade
 
 - **Atualizações in-app**: `UpdateManager` consulta `https://api.github.com/repos/lippeziny/vela-browser/releases/latest`, compara versão semântica com a instalada, lista notas e tamanho do APK, baixa o asset `.apk` em `filesDir/updates/vela-update.apk` com progresso, entrega via FileProvider e dispara `ACTION_VIEW` do instalador. Pede permissão de instalar apps desconhecidos (`REQUEST_INSTALL_PACKAGES` + `ACTION_MANAGE_UNKNOWN_APP_SOURCES`) quando necessário. Verificação automática ao abrir configurável em Ajustes > Navegador; tela Ajustes > Extra > Atualizações para checar manualmente.
 - **Grade de abas**: layout de 2 colunas com cartões (título, URL, indicador de aba ativa, fechar, dividir, opções), alternável por botão na tela de abas ou por Ajustes > Aparência > Abas.
+
+## Implementado em 0.3.0 (motor)
+
+- **Bloqueio de imagens real**: `GeckoPreferenceController.setGeckoPref("permissions.default.image", 2|1, PREF_BRANCH_USER)` aplicado na criação do runtime e ao alternar em Ajustes > Privacidade.
+- **Limpar ao sair real**: `EngineController.clearAllData()` via `StorageController.ClearFlags.ALL`; executado no boot seguinte e em `MainActivity.onDestroy` quando `isFinishing`; histórico do app limpo junto.
