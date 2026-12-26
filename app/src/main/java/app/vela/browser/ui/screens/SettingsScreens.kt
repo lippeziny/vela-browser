@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TouchApp
@@ -168,6 +169,7 @@ fun SettingsScreen(graph: AppGraph, onNavigate: (String) -> Unit, onBack: () -> 
                     SwitchRow("Pedir confirmação antes de abrir apps externos", checked = settings.askBeforeOpenExternal, onCheckedChange = { save { graph.settings.setBool(PrefKeys.askBeforeOpenExternal, it) } })
                     SwitchRow("Restaurar sessão ao reabrir", checked = settings.sessionRestore, onCheckedChange = { save { graph.settings.setBool(PrefKeys.sessionRestore, it) } })
                     SwitchRow("Modo desenvolvedor", subtitle = "Habilita ferramentas de depuração e lista de extensões detalhada", checked = settings.devMode, onCheckedChange = { save { graph.settings.setBool(PrefKeys.devMode, it) } })
+                    SwitchRow("Verificar atualizações ao abrir", subtitle = "Consulta a última release no GitHub", checked = settings.autoUpdateCheck, onCheckedChange = { save { graph.settings.setBool(PrefKeys.autoUpdateCheck, it) } })
                 }
             }
 
@@ -227,6 +229,7 @@ fun SettingsScreen(graph: AppGraph, onNavigate: (String) -> Unit, onBack: () -> 
                     RowItem("Gestos", "Ações de deslize na tela", Icons.Default.TouchApp, onClick = { onNavigate("gestures") })
                     RowItem("Backup criptografado", "Exportar ou restaurar dados", Icons.Default.Lock, onClick = { onNavigate("backup") })
                     RowItem("IA local", "Estado do assistente offline", Icons.Default.Psychology, onClick = { onNavigate("ai") })
+                    RowItem("Atualizações", "Verificar, baixar e instalar APK do GitHub", Icons.Default.Refresh, onClick = { onNavigate("updates") })
                     RowItem("Áreas de trabalho", "Perfis isolados", Icons.Default.Security, onClick = { onNavigate("workspaces") })
                 }
             }

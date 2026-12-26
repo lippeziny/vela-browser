@@ -73,3 +73,8 @@ Ferramentas e privacidade
 - seleção de voz/idioma do TTS por site
 - captura de página em imagem
 - migrações de banco (schema v1 apenas)
+
+## Implementado em 0.3.0
+
+- **Atualizações in-app**: `UpdateManager` consulta `https://api.github.com/repos/lippeziny/vela-browser/releases/latest`, compara versão semântica com a instalada, lista notas e tamanho do APK, baixa o asset `.apk` em `filesDir/updates/vela-update.apk` com progresso, entrega via FileProvider e dispara `ACTION_VIEW` do instalador. Pede permissão de instalar apps desconhecidos (`REQUEST_INSTALL_PACKAGES` + `ACTION_MANAGE_UNKNOWN_APP_SOURCES`) quando necessário. Verificação automática ao abrir configurável em Ajustes > Navegador; tela Ajustes > Extra > Atualizações para checar manualmente.
+- **Grade de abas**: layout de 2 colunas com cartões (título, URL, indicador de aba ativa, fechar, dividir, opções), alternável por botão na tela de abas ou por Ajustes > Aparência > Abas.

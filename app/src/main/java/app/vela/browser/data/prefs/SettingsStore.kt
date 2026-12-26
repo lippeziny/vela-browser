@@ -58,6 +58,7 @@ object PrefKeys {
     val customUserAgent = stringPreferencesKey("custom_user_agent")
     val sessionRestore = booleanPreferencesKey("session_restore")
     val lastBackupAt = longPreferencesKey("last_backup_at")
+    val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
 }
 
 data class SettingsData(
@@ -101,7 +102,8 @@ data class SettingsData(
     val blockImages: Boolean = false,
     val customUserAgent: String = "",
     val sessionRestore: Boolean = true,
-    val lastBackupAt: Long = 0L
+    val lastBackupAt: Long = 0L,
+    val autoUpdateCheck: Boolean = true
 )
 
 class SettingsStore(private val context: Context) {
@@ -151,7 +153,8 @@ class SettingsStore(private val context: Context) {
             blockImages = p[PrefKeys.blockImages] ?: d.blockImages,
             customUserAgent = p[PrefKeys.customUserAgent] ?: d.customUserAgent,
             sessionRestore = p[PrefKeys.sessionRestore] ?: d.sessionRestore,
-            lastBackupAt = p[PrefKeys.lastBackupAt] ?: d.lastBackupAt
+            lastBackupAt = p[PrefKeys.lastBackupAt] ?: d.lastBackupAt,
+            autoUpdateCheck = p[PrefKeys.autoUpdateCheck] ?: d.autoUpdateCheck
         )
     }
 

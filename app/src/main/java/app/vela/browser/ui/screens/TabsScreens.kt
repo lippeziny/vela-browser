@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tab
+import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -44,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +60,8 @@ import androidx.compose.ui.unit.sp
 import app.vela.browser.browser.UrlUtils
 import app.vela.browser.core.AppGraph
 import app.vela.browser.data.db.TabEntity
+import app.vela.browser.data.prefs.PrefKeys
+import app.vela.browser.data.prefs.SettingsData
 import app.vela.browser.ui.components.EmptyState
 import app.vela.browser.ui.components.PillChip
 import app.vela.browser.ui.components.RowItem
@@ -77,6 +82,8 @@ fun TabsScreen(graph: AppGraph, onBack: () -> Unit) {
     val privateMode by graph.tabs.privateMode.collectAsState()
     val privateTabs by graph.tabs.privateTabs.collectAsState()
     val privateActiveTabId by graph.tabs.privateActiveTabId.collectAsState()
+    val settings by graph.settings.flow.collectAsState(initial = SettingsData())
+    val scope = rememberCoroutineScope()
     var section by remember { mutableStateOf("tabs") }
     var query by remember { mutableStateOf("") }
     var showNewGroup by remember { mutableStateOf(false) }
@@ -172,6 +179,36 @@ fun TabsScreen(graph: AppGraph, onBack: () -> Unit) {
                                 )
                             }
                         }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = { scope.launch { graph.settings.setString(PrefKeys.tabLayout, "list") } },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.ViewList,
+                                    contentDescription = "Visualização em lista",
+                                    tint = if (settings.tabLayout != "grid") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { scope.launch { graph.settings.setString(PrefKeys.tabLayout, "grid") } },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.GridView,
+                                    contentDescription = "Visualização em grade",
+                                    tint = if (settings.tabLayout == "grid") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -189,18 +226,45 @@ fun TabsScreen(graph: AppGraph, onBack: () -> Unit) {
                         if (visible.isEmpty()) {
                             EmptyState("Nenhuma aba encontrada", "Abra uma nova aba ou ajuste o filtro.")
                         }
-                        roots.forEach { tab ->
-                            TabTreeItem(
-                                tab = tab,
-                                depth = 0,
-                                activeId = activeTabId,
-                                splitId = splitTabId,
-                                childrenByParent = childrenByParent,
-                                onClick = { graph.tabs.activateTab(tab.id) },
-                                onClose = { graph.tabs.closeTab(tab.id) },
-                                onSplit = { graph.tabs.openInSplit(tab.id) },
-                                onSettings = { optionsTab = tab }
-                            )
+                        if (settings.tabLayout == "grid") {
+                            visible.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    pair.forEach { tab ->
+                                        TabGridCard(
+                                            tab = tab,
+                                            active = tab.id == activeTabId,
+                                            split = tab.id == splitTabId,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { graph.tabs.activateTab(tab.id) },
+                                            onClose = { graph.tabs.closeTab(tab.id) },
+                                            onSplit = { graph.tabs.openInSplit(tab.id) },
+                                            onOptions = { optionsTab = tab }
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        } else {
+                            roots.forEach { tab ->
+                                TabTreeItem(
+                                    tab = tab,
+                                    depth = 0,
+                                    activeId = activeTabId,
+                                    splitId = splitTabId,
+                                    childrenByParent = childrenByParent,
+                                    onClick = { graph.tabs.activateTab(tab.id) },
+                                    onClose = { graph.tabs.closeTab(tab.id) },
+                                    onSplit = { graph.tabs.openInSplit(tab.id) },
+                                    onSettings = { optionsTab = tab }
+                                )
+                            }
                         }
                     }
                 }
@@ -344,6 +408,73 @@ private fun TabRowItem(
             }
             IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "Fechar aba", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabGridCard(
+    tab: TabEntity,
+    active: Boolean,
+    split: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onClose: () -> Unit,
+    onSplit: () -> Unit,
+    onOptions: () -> Unit
+) {
+    VelaCard(
+        modifier = modifier,
+        onClick = onClick,
+        background = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    ) {
+        Column(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = tab.title.ifBlank { if (tab.url.isBlank()) "Nova aba" else UrlUtils.displayUrl(tab.url) },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Fechar aba",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            val label = buildString {
+                append(UrlUtils.displayUrl(tab.url).ifBlank { "Página inicial" })
+                if (tab.pinned) append(" · fixada")
+                if (split) append(" · em divisão")
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 4.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!tab.privateSession) {
+                    TextButton(onClick = onSplit, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                        Text("Dividir", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                }
+                TextButton(onClick = onOptions, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                    Text("Opções", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
             }
         }
     }

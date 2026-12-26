@@ -2,13 +2,17 @@
 package app.vela.browser.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.vela.browser.core.AppGraph
 import app.vela.browser.ui.screens.AiScreen
 import app.vela.browser.ui.screens.BackupScreen
@@ -25,7 +29,10 @@ import app.vela.browser.ui.screens.PasswordsScreen
 import app.vela.browser.ui.screens.PrivacyScreen
 import app.vela.browser.ui.screens.SettingsScreen
 import app.vela.browser.ui.screens.TabsScreen
+import app.vela.browser.ui.screens.UpdateDialog
+import app.vela.browser.ui.screens.UpdateScreen
 import app.vela.browser.ui.screens.UserscriptsScreen
+import app.vela.browser.update.UpdateState
 import app.vela.browser.ui.screens.WebAppsScreen
 import app.vela.browser.ui.screens.WorkspacesScreen
 import app.vela.browser.ui.screens.QrScreen
@@ -50,7 +57,9 @@ fun VelaApp(graph: AppGraph) {
         route = "browser"
     }
     BackHandler(enabled = route != "browser") { back() }
+    val updateState by graph.updates.state.collectAsState()
 
+    Box(Modifier.fillMaxSize()) {
     when (route) {
         "menu" -> {
             BrowserScreen(graph, go)
@@ -74,6 +83,11 @@ fun VelaApp(graph: AppGraph) {
         "gestures" -> GesturesScreen(graph, back)
         "translate" -> TranslateScreen(graph, back)
         "qr" -> QrScreen(graph, openUrl, back)
+        "updates" -> UpdateScreen(graph, back)
         else -> BrowserScreen(graph, go)
+    }
+    if (updateState is UpdateState.Available) {
+        UpdateDialog(graph) { graph.updates.dismiss() }
+    }
     }
 }

@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
                     pendingUrl = null
                     if (!url.isNullOrBlank()) graph.tabs.openNewTab(url, true)
                     ready = true
+                    if (graph.latestSettings.autoUpdateCheck) graph.updates.check(false)
                 }
                 if (ready) {
                     VelaApp(graph = graph)

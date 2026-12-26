@@ -17,6 +17,7 @@ import app.vela.browser.privacy.PrivacyManager
 import app.vela.browser.reader.ReaderManager
 import app.vela.browser.scripts.CosmeticRuleManager
 import app.vela.browser.scripts.UserscriptManager
+import app.vela.browser.update.UpdateManager
 import app.vela.browser.webapps.WebAppManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,7 @@ class AppGraph(context: Context) {
     lateinit var backup: BackupManager
         private set
     val ai = AiManager()
+    val updates by lazy { UpdateManager(appContext) }
     val pickedSelector = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val devtoolsRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
     val findRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
